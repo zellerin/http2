@@ -89,7 +89,6 @@ Additional keyword parameters are allowed; they are defined and consumed by
 the dispatcher."
   (when (symbolp dispatcher)
     (setf dispatcher (apply #'make-instance dispatcher :allow-other-keys t keys)))
-;  (with-slots (private-key-file certificate-file) dispatcher)
   (restart-case
       (let ((listening-socket (usocket:socket-listen host port
                                                      :reuse-address t
