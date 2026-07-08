@@ -852,7 +852,7 @@ from C code."
 (defmethod get-peer-name ((connection poll-server-connection))
     (http2/tcpip:fd-to-ip (http2/server/poll::client-fd  (get-client connection))))
 
-(defmethod stop-server ((dispatcher detached-poll-dispatcher))
+(defmethod stop-server ((dispatcher detached-poll-dispatcher) wait)
   ;; Simply killing the server makes hard to correctly free the ssl.
   ;; So we just signal and let the dispatcher clean it up.
   "Flag the dispatcher that it should shut down. Presently does not force the
@@ -860,7 +860,8 @@ dispatcher to wake from possible sleep, so it could not get the message
 immediately. For now, live with that, or set poll timeouts (e.g., in test suites)."
   (bordeaux-threads:interrupt-thread  (get-thread dispatcher)
                                       (lambda (dispatcher) (setf (get-shut-down dispatcher) t))
-                                      dispatcher))
+                                      dispatcher)
+  (when wait (bordeaux-threads:join-thread (get-thread dispatcher))))
 
 
 ;;;; HTTP2 TLS async client

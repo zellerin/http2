@@ -414,13 +414,13 @@ wrapper over START that cannot be customized."
   (declare (ignore certificate-file private-key-file))
   (apply 'start port :dispatcher 'tls-threaded-dispatcher pars))
 
-(defun stop (&optional (server (car *servers*)))
+(defun stop (&optional (server (car *servers*)) wait)
   "Stop a server and remove it from list of servers."
   (cond
     ((null server)
      (warn "No running server to stop"))
     (t
-     (restart-case (stop-server server)
+     (restart-case (stop-server server wait)
        (continue ()
          :report "Just remove server from list of running servers"
          :test (lambda (err) #+sbcl(typep err 'SB-THREAD:INTERRUPT-THREAD-ERROR)
@@ -428,10 +428,11 @@ wrapper over START that cannot be customized."
      (setf *servers* (remove server *servers*))))
   server)
 
-(defmethod stop-server ((dispatcher detached-server-mixin))
+(defmethod stop-server ((dispatcher detached-server-mixin) wait)
   ;; TODO: does it work for non-sbcl lisps? As in "implementation-defined" note
   ;; in the doc of destroy-thread.
-  (bordeaux-threads:destroy-thread  (get-thread dispatcher)))
+  (bordeaux-threads:destroy-thread  (get-thread dispatcher))
+  (when wait (bordeaux-threads:join-thread   (get-thread dispatcher))))
 
 
 (defsection @server-reference
