@@ -739,13 +739,17 @@ is not from scheduler)"
      (dolist (client (get-clients ,dispatcher))
        (close-client-connection client dispatcher "End of loop"))))
 
+(defgeneric post-shut-down (dispatcher)
+  (:method (dispatcher) nil))
+
 (defun do-shut-down (dispatcher reason)
   (log-dispatcher-event dispatcher reason)
   (dolist (client (get-clients dispatcher))
     (http2/core::send-go-away-no-error (client-application-data client) reason)
-    (do-available-actions client) ; send go-away if can without waiting
+    (do-available-actions client)       ; send go-away if can without waiting
     (cleanup-connection (client-application-data client) reason)
-    (close-client-connection client dispatcher reason)))
+    (close-client-connection client dispatcher reason))
+  (post-shut-down dispatcher))
 
 (defun serve-tls (listening-socket dispatcher)
   "Serve TLS communication on the LISTENING-SOCKET using DISPATCHER.
