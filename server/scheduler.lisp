@@ -2,10 +2,24 @@
 
 (defsection @scheduling
     (:title "Scheduled tasks in server")
-  (scheduled-task class)
+  "We provide simple scheduling facility to delay running of tasks. Create an
+instance of SCHEDULER class, add tasks to it with SCHEDULE-TASK and run tasks
+that are due with RUN-MATURE-TASKS.
+
+You may want to run the scheduler in a thread so that it is triggered while main
+thread does something else (most likely wats for input). In this case, use
+SCHEDULER-IN-THREAD class for the scheduler, start thread with
+RUN-SCHEDULER-IN-THREAD and stop it with STOP-SCHEDULER-IN-THREAD. SCHEDULE-TASK
+still works and RUN-MATURE-TASKS is run automatically and no longer needed. Of
+course, proper discipline in using resources from two threads must be
+maintained (locks, ...).
+
+There is one scheduler (actually SCHEDULER-IN-THREAD) in variable *SCHEDULER*
+predefined for general use."
   (scheduler class)
-  (scheduler-in-thread class)
   (schedule-task generic-function)
+  (run-mature-tasks function)
+  (scheduler-in-thread class)
   (run-scheduler-in-thread function)
   (stop-scheduler-in-thread function)
   (threaded-server-mixin class)
@@ -15,10 +29,22 @@
   ((internal-time-to-run :accessor get-internal-time-to-run :initarg :internal-time-to-run)
    (action-to-run        :accessor get-action-to-run        :initarg :action)
    (action-name          :accessor get-action-name          :initarg :action-name))
-  (:default-initargs :action-name nil))
+  (:default-initargs :action-name nil)
+  (:documentation "Task to be run. It has a time to run, action to run and name."))
+
+(defmethod print-object ((task scheduled-task) stream)
+  (if *print-escape*
+      (print-unreadable-object (task stream)
+        (if (eq task *dummy-last-task*)
+            (format stream "dummy last task")
+            (format stream "~a in ~as"
+                    (or (get-action-name task) (get-action-to-run task))
+                    (time-to-action task))))
+      (princ (get-action-name task) stream)))
 
 (defvar *dummy-last-task*
-  (make-instance 'scheduled-task :internal-time-to-run most-positive-fixnum))
+  (make-instance 'scheduled-task :internal-time-to-run most-positive-fixnum
+                 :name "Dummy last tasks"))
 
 (defun scheduler-empty-p (scheduler)
   (eql (car (get-scheduled-tasks scheduler)) *dummy-last-task*))
@@ -28,14 +54,6 @@
         (get-internal-real-time))
      1.0
      internal-time-units-per-second))
-
-(defmethod print-object ((task scheduled-task) stream)
-  (print-unreadable-object (task stream)
-    (if (eq task *dummy-last-task*)
-        (format stream "dummy last task")
-        (format stream "~a in ~as"
-                (or (get-action-name task) (get-action-to-run task))
-                (time-to-action task)))))
 
 (defclass scheduler ()
   ((scheduled-tasks :accessor get-scheduled-tasks :initarg :scheduled-tasks)
@@ -79,7 +97,7 @@ Returns SCHEDULER."
 
 (defmethod print-object ((scheduler scheduler) out)
   (print-unreadable-object (scheduler out :type t)
-    (format out "~a task~:p, next ~a" (length (get-scheduled-tasks scheduler))
+    (format out "~a task~:p, next ~a" (1- (length (get-scheduled-tasks scheduler)))
             (car (get-scheduled-tasks scheduler)))))
 
 (defclass scheduler-in-thread (scheduler)
