@@ -719,7 +719,7 @@ is not from scheduler)"
     (let*
         ((no-task-time (if (get-clients dispatcher) poll-timeout no-client-poll-timeout))
          (timeout (compute-poll-timeout-value no-task-time))
-         (scheduler-time (round (* 1000.0 (time-to-action (car (get-scheduled-tasks *scheduler*)))))))
+         (scheduler-time (round (* 1000.0 (inactivity-time *scheduler*)))))
       (cond
         ((and (scheduler-empty-p *scheduler*) (eql no-task-time :∞))
          ;; Wait till next task available or forever.]

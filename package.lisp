@@ -40,10 +40,13 @@
   (:import-from #:anaphora #:acond #:aif #:it)
   (:documentation "HTTP/2 client functions, in particular, RETRIEVE-URL."))
 
+(mgl-pax:define-package #:http2/scheduler
+    (:use #:cl #:mgl-pax))
+
 (mgl-pax:define-package #:http2/server
-    (:use #:cl #:http2/core #:mgl-pax #:http2/stream-overlay #:http2/utils
-          #:http2/openssl #:dref #:cffi
-          #:http2/tcpip)
+  (:use #:cl #:http2/core #:mgl-pax #:http2/stream-overlay #:http2/utils
+        #:http2/openssl #:dref #:cffi
+        #:http2/tcpip #:http2/scheduler)
   (:nicknames #:http2/server/shared #:http2/server/poll #:http2/server/threaded)
   (:documentation
    "Contains
