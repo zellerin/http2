@@ -1,7 +1,6 @@
-(in-package :http2/server/shared)
+(in-package :http2/scheduler)
 
-(defsection @scheduling
-    (:title "Scheduled tasks in server")
+(defsection @scheduling (:title "Scheduled tasks in server")
   "We provide simple scheduling facility to delay running of tasks. Create an
 instance of SCHEDULER class, add tasks to it with SCHEDULE-TASK and run tasks
 that are due with RUN-MATURE-TASKS.
@@ -19,17 +18,24 @@ predefined for general use."
   (scheduler class)
   (schedule-task generic-function)
   (run-mature-tasks function)
+  (inactivity-time function)
+  (*scheduler* variable)
   (scheduler-in-thread class)
   (run-scheduler-in-thread function)
   (stop-scheduler-in-thread function)
-  (threaded-server-mixin class)
   (scheduler-empty-p function))
 
+(deftype scheduled-action-type ()
+  '(function () t))
+
 (defclass scheduled-task ()
-  ((internal-time-to-run :accessor get-internal-time-to-run :initarg :internal-time-to-run)
-   (action-to-run        :accessor get-action-to-run        :initarg :action)
-   (action-name          :accessor get-action-name          :initarg :action-name))
-  (:default-initargs :action-name nil)
+  ((internal-time-to-run :accessor get-internal-time-to-run :initarg :internal-time-to-run
+                         :type fixnum)  ; actually non-negative fixnum
+   (action-to-run        :accessor get-action-to-run        :initarg :action
+                         :type scheduled-action-type)
+   (action-name          :accessor get-action-name          :initarg :action-name
+                         :type string))
+  (:default-initargs :action-name "Unnamed")
   (:documentation "Task to be run. It has a time to run, action to run and name."))
 
 (defmethod print-object ((task scheduled-task) stream)
@@ -44,7 +50,7 @@ predefined for general use."
 
 (defvar *dummy-last-task*
   (make-instance 'scheduled-task :internal-time-to-run most-positive-fixnum
-                 :name "Dummy last tasks"))
+                 :action-name "Dummy last tasks"))
 
 (defun scheduler-empty-p (scheduler)
   (eql (car (get-scheduled-tasks scheduler)) *dummy-last-task*))
@@ -64,36 +70,44 @@ predefined for general use."
    :name "A scheduler")
   (:documentation "Simple scheduler of delayed tasks. Holds a list of tasks to run."))
 
-(defmethod schedule-task ((scheduler scheduler) delay action name)
-  "Add a new action to a scheduler to be run in DELAY seconds.
+(defgeneric schedule-task (scheduler delay action name)
+  (:method ((scheduler scheduler) delay action name)
+    (with-slots (scheduled-tasks) scheduler
+      (let* ((new-time-to-run (floor (+ (* internal-time-units-per-second delay)
+                                        (get-internal-real-time))))
+             (new-task (make-instance 'scheduled-task
+                                      :internal-time-to-run new-time-to-run
+                                      :action action
+                                      :action-name name))
+             (next-actions (member new-time-to-run scheduled-tasks
+                                   :key #'get-internal-time-to-run
+                                   :test #'<)))
+        (setf (cdr next-actions) (cons (car next-actions) (cdr next-actions))
+              (car next-actions) new-task)))
+    scheduler)
+  (:documentation
+   "Make ACTION (a function without parameters) to be mature in the SCHEDULER after DELAY seconds.
 
-Returns SCHEDULER."
-  (with-slots (scheduled-tasks) scheduler
-    (let* ((new-time-to-run (floor (+ (* internal-time-units-per-second delay)
-                                      (get-internal-real-time))))
-           (new-task (make-instance 'scheduled-task
-                                    :internal-time-to-run new-time-to-run
-                                    :action action
-                                    :action-name name))
-           (next-actions (member new-time-to-run scheduled-tasks
-                                 :key #'get-internal-time-to-run
-                                 :test #'<)))
-      (setf (cdr next-actions) (cons (car next-actions) (cdr next-actions))
-            (car next-actions) new-task)))
-  scheduler)
+Returns SCHEDULER.
+
+NAME is used for printing and possibly in future for retrieval."))
 
 (defun get-next-task (scheduler)
-  (let ((next-action (car (get-scheduled-tasks scheduler))))
-    (values next-action (time-to-action next-action))))
+  (car (get-scheduled-tasks scheduler)))
+
+(defun inactivity-time (scheduler)
+  "How many seconds before next task in scheduler will mature?"
+  (time-to-action (get-next-task scheduler)))
 
 (defun run-mature-tasks (scheduler)
-  (loop
-    (multiple-value-bind (next time-left) (get-next-task scheduler)
-      (when (plusp time-left)
-        (return-from run-mature-tasks time-left))
-      (pop (get-scheduled-tasks scheduler))
-      (funcall (get-action-to-run next))
-      (run-mature-tasks scheduler))))
+  "Run all mature tasks in the scheduler. Returns scheduler itself."
+  (let* ((next-task (get-next-task scheduler)))
+    (cond
+      ((plusp (time-to-action next-task)) scheduler)
+      (t
+       (pop (get-scheduled-tasks scheduler))
+       (funcall (get-action-to-run next-task))
+       (run-mature-tasks scheduler)))))
 
 (defmethod print-object ((scheduler scheduler) out)
   (print-unreadable-object (scheduler out :type t)
@@ -123,7 +137,7 @@ during the sleep to re-asses next tasks."
                           (unwind-protect
                                (loop
                                  (with-simple-restart (continue "Do next action.")
-                                   (sleep (run-mature-tasks scheduler))))
+                                   (sleep (inactivity-time (run-mature-tasks scheduler)))))
                             (setf (get-thread scheduler) nil)))
                         :name (get-name scheduler))))
 
