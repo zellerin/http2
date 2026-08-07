@@ -51,16 +51,22 @@ Each dispatching method needs to implement DO-NEW-CONNECTION."
            (get-connection-args dispatcher)))
 
 (defgeneric start-server-on-socket (dispatcher socket)
-  (:method (dispatcher listening-socket)
+  (:method (dispatcher (listening-socket usocket:stream-server-usocket))
+    "Use usocket to listen on the socket and handle requests."
     (usocket:with-server-socket (socket listening-socket)
       (loop (do-new-connection listening-socket dispatcher))))
-  (:method ((dispatcher detached-server-mixin) socket)
+
+  (:method  :around ((dispatcher detached-server-mixin) socket)
+    "Run all other methods in a new thread."
     (with-slots (thread name) dispatcher
       (setf (get-url dispatcher) (url-from-socket socket *vanilla-host* (get-tls dispatcher))
             thread (bordeaux-threads:make-thread
                     (lambda () (log-dispatcher-event dispatcher "starting") (call-next-method))
                     :name name)))
-    (values dispatcher socket)))
+    (values dispatcher socket))
+  (:documentation "Start the server on usocket. Pass new connections to the DISPATCHER.
+
+Socket can be currently only an usocket socket."))
 
 (defvar *vanilla-server-dispatcher* 'detached-tls-threaded-dispatcher
   "Default value of the server dispatcher. One of DETACHED-TLS-THREADED-DISPATCHER
