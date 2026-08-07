@@ -1,11 +1,28 @@
-;;;; Copyright 2022-2025 by Tomáš Zellerin
+;;;; Copyright 2022-2026 by Tomáš Zellerin
 
 (in-package :http2/server/shared)
 
 
-(defsection @server-content
-    (:title "Define content for HTTP/2 server")
-  "To server something else than 404 Not found, you need to define handlers for specific paths. Simple handler definition can look like
+(defsection @server-content (:title "Define content for HTTP/2 server")
+  (foo-example (include (:start (dref-ext:make-source-location get-tls)
+                         :end (dref-ext:source-location-p get-tls))
+                        :header-nl "```"
+                        :footer-nl "```"))
+
+  "Server should send a response to the client eventually. While some servers may
+send something earlier, the latest point is when the client closes the stream
+from its side. This invokes PEER-ENDS-HTTP-STREAM generic function.
+
+VANILLA-SERVER-STREAM uses a global list of pairs (path [HANDLER][TYPE]) that
+define what handler is to be run for which prefix. Actually, there are two such
+lists, one for exact match of the path and another for prefix match.
+If none of the handlers matches, *DEFAULT-HANDLER* is invoked to send 404.
+
+The handlers can also be defined per connection, see @ROUTING-IN-CONNECTION, but
+this is less frequent.
+
+So, to serve something else than 404, you need to define handlers for specific
+paths. Simple handler definition can look like
 
 ```
 (define-exact-handler \"/hello-world\"
@@ -17,21 +34,32 @@
       (format foo \"Hello World, this is random: ~a\" (random 10)))))
 ```
 
-This defines a handler on \"/hello-world\" path that sends reasonable headers, writes some text to the stream and closes the stream (via WITH-OPEN-STREAM). The text written is passed  to the client as data (body).
+This defines a handler on \"/hello-world\" path that sends reasonable headers,
+writes some text to the stream and closes the stream (via WITH-OPEN-STREAM). The
+text written is passed to the client as data (body).
 
-In general, the handlers are set using DEFINE-PREFIX-HANDLER or
-DEFINE-EXACT-HANDLER, and are functions typically created by HANDLER macro,
-or (in simple cases) by REDIRECT-HANDLER or SEND-TEXT-HANDLER functions.")
+In general, the handlers are both created and assigned to a path with using
+DEFINE-PREFIX-HANDLER or DEFINE-EXACT-HANDLER, and are functions typically
+created by HANDLER macro, or (in simple cases) by REDIRECT-HANDLER or
+SEND-TEXT-HANDLER functions."
+  (handler type)
+  (handler macro)
+  (*default-handler* (variable page-not-found)))
 
 (defsection @handlers (:title "Define handler")
   "See tutorial @SERVER-CONTENT for the overview."
   (define-prefix-handler macro)
   (define-exact-handler macro)
-  (handler type)
-  (handler macro)
   (constant-handler macro)
   (redirect-handler function)
   (send-text-handler function))
+
+(defsection @routing-in-connection (:title "Routing in connection")
+  "The global routing tables can be overridden in the connection."
+  "VANILLA-SERVER-CONNECTION inherits ROUTING-MIXIN that collects a list of
+pairs (path handler) that define what handler is supposed to be run for which
+prefix.  Actually, there are two such lists, one for exact match of the path and
+another for prefix match.")
 
 (defsection @send-response (:title "Send response")
   "Customized handlers need to actually prepare and send the response. Response
@@ -130,27 +158,43 @@ appropriate PEER-ENDS-HTTP-STREAM method."))
                   (remove ,prefix ,target :key 'car :test 'equal)))))
 
 (deftype handler ()
-  "Function that can be called with CONNECTION and HTTP2-STREAM to write a response to
-the http request described by STREAM object."
+  "Function of two arguments, CONNECTION and HTTP2-STREAM, that generates a response to
+the http request. Typically, it reads the HTTP2-STREAM object to find out
+details about the request and sends headers and data of the response. The main
+challenge is to ensure that the window size of the connection and stream is
+respected for longer responses."
   `(function (connection http2-stream)))
 
 (defmacro handler ((flexi-stream-name charset gzip) &body body)
   "Return a HANDLER type function.
 
- This handler, when called, runs BODY in a context where
+It provides several distinct functionalities.
 
-- FLEXI-STREAM-NAME is bound to an open flexi stream that can be written to (to
-  write response). On background, written text is converted from CHARSET to
-  octets, possibly compressed by GZIP and split into frames,
+- Data conversion (gzip, character encodings)
+- HTTP/2 window management.
+- HTTP/2 frame management.
 
-- and two lexical functions are defined, SEND-HEADERS and SEND-GOAWAY.
+The defined handler, when called, runs BODY in a context where FLEXI-STREAM-NAME
+is bound to an open flexi stream that can be written to (to write response). On
+background, written text is converted from CHARSET to octets, possibly
+compressed by GZIP and split into frames.
+
+Writing to the stream may signal WINDOW-IS-CLOSED condition and then block if
+the window is not large enough.
+
+Data are cached to fill the frame unless FORCE-OUTPUT is used.
+
+See HTTP2/STREAM-OVERLAY::@PAYLOAD-STREAMS-REF for implementation details.
+
+In addition, two lexical functions are defined, SEND-HEADERS and SEND-GOAWAY.
 
 The SEND-HEADERS sends the provided headers to the STREAM.
 
 The SEND-GOAWAY sends go away frame to the client to close connection.
 
-The handler body needs to close the underlying stream if the response is
-actually to be sent, or possibly schedule sending more data for later."
+The handler body is responsible for closing the FLEXI-STREAM-NAME if the
+response is actually to be sent and be done. Alternatively, it can possibly
+FORCE-OUTPUT to send partial data and schedule sending more data for later."
   `(lambda (connection stream)
      (let ((,flexi-stream-name
              (make-transport-output-stream stream ,charset ,gzip)))
@@ -267,7 +311,7 @@ prints activities, and reads full body from client if clients sends one."))
   (constant-handler (out :utf-8 nil `((:status "404")
                                       ("content-type" "text/html; charset=UTF-8")))
     (format out  "<h1>Not found</h1>"))
-  "Handler used as last resort - page not found.")
+  "Handler used as last resort.")
 
 (defun find-matching-handler (path connection)
   "Function that should prepare response for request on PATH in streams of given
@@ -295,7 +339,9 @@ CONNECTION."
     (funcall (find-matching-handler (get-path stream) connection) connection stream)))
 
 (defgeneric cleanup-connection (connection &optional error)
-  (:method (connection &optional error) nil)
+  (:method (connection &optional error)
+    (declare (ignore error))
+    nil)
   (:documentation
    "Called after connection is closed.
 
