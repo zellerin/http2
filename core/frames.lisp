@@ -554,7 +554,7 @@ This function is primarily factored out to be TRACEd to see arriving frames."
 (declaim (ftype receiver-fn read-padding-from-vector parse-frame-header))
 
 (defun parse-frame-header (connection header &optional (start 0) (end (length header)))
-  "Parse header (9 octets array) and return two values, a function to parse
+  "Parse a header (9 octets array) and return two values, a function to parse
 following data (that can be again #'PARSE-FRAME-HEADER if there is no payload),
 and size of data that the following function expects."
 ;;;  +-----------------------------------------------+
@@ -583,7 +583,6 @@ and size of data that the following function expects."
            ;; FIXME:
            ;; - for most frame types, read full data then
            ;; - for data and maybe headers frame read as it goes
-
            (when (> length (the frame-size (get-max-frame-size connection)))
              ;; fixme: sometimes connection error.
              (connection-error 'too-big-frame connection
