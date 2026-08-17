@@ -527,29 +527,34 @@ Repeat on partial write."
 
 (defconstant +client-preface-length+ (length http2/core:+client-preface-start+))
 
-(defclass poll-server-connection (server-http2-connection
-                                   routing-mixin
+(defclass poll-server-connection-mixin ()
+  ((client :accessor get-client :initarg :client)))
+
+(defclass poll-server-connection (poll-server-connection-mixin
+                                  server-http2-connection
+                                  routing-mixin
                                   logging-connection-mixin)
-  ((client :accessor get-client :initarg :client))
+  ()
   (:default-initargs :stream-class 'vanilla-server-stream)
   (:documentation "The poll server connection has a client object and send data to it."))
 
-(defmethod queue-frame ((connection poll-server-connection) frame)
+(defmethod queue-frame ((connection poll-server-connection-mixin) frame)
   (with-slots (client) connection
     (unless (plusp (client-fd client))
       (error 'end-of-file :stream connection))
     (send-unencrypted-bytes client frame nil)))
 
+#+nil
 (defmethod queue-frame-region ((connection poll-server-connection) frame start
-                                           length)
+                               length)
   (call-next-method)
-  ; this fails due to non-simpleness of arriving
-#+nil  (with-slots (client) connection
-    (unless (plusp (client-fd client))
-      (error 'end-of-file :stream connection))
-    (send-unencrypted-bytes client frame nil start length)))
+                                        ; this fails due to non-simpleness of arriving
+  #+nil  (with-slots (client) connection
+           (unless (plusp (client-fd client))
+             (error 'end-of-file :stream connection))
+           (send-unencrypted-bytes client frame nil start length)))
 
-(defmethod flush-http2-data ((connection poll-server-connection))
+(defmethod flush-http2-data ((connection poll-server-connection-mixin))
   (encrypt-and-send (get-client connection)))
 
 (defun make-tls-endpoint (socket ctx application-data idx)
@@ -849,7 +854,7 @@ from C code."
         (*scheduler* (make-instance 'scheduler)))
     (serve-tls socket dispatcher)))
 
-(defmethod get-peer-name ((connection poll-server-connection))
+(defmethod get-peer-name ((connection poll-server-connection-mixin))
     (http2/tcpip:fd-to-ip (http2/server/poll::client-fd  (get-client connection))))
 
 (defmethod stop-server ((dispatcher detached-poll-dispatcher) wait)

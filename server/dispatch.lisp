@@ -299,7 +299,7 @@ optionally provides CONTENT with CONTENT-TYPE."
 new stream is requested, allows scheduled or other asynchronous writes, and
 optionally prints activities."))
 
-(defclass vanilla-server-stream (server-stream vanilla-http2-stream
+(defclass vanilla-server-stream (server-stream routing-mixin vanilla-http2-stream
                                  fallback-all-is-ascii
                                  logging-stream-mixin)
   ()
@@ -333,7 +333,7 @@ CONNECTION."
                          (or (null mismatch) (equal mismatch (length path)))))))
    *default-handler*))
 
-(defmethod peer-ends-http-stream ((stream vanilla-server-stream))
+(defmethod peer-ends-http-stream ((stream routing-mixin))
   "Send appropriate payload, or an error page."
   (let ((connection (http2/core::get-connection stream)))
     (funcall (find-matching-handler (get-path stream) connection) connection stream)))
