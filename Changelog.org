@@ -109,4 +109,5 @@ concatenate*
 
 # Local Variables:
 # org-hide-emphasis-markers: nil
+# sly-buffer-package: "http2"
 # END:

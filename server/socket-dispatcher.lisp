@@ -55,7 +55,6 @@ Each dispatching method needs to implement DO-NEW-CONNECTION."
     "Use usocket to listen on the socket and handle requests."
     (usocket:with-server-socket (socket listening-socket)
       (loop (do-new-connection listening-socket dispatcher))))
-
   (:method  :around ((dispatcher detached-server-mixin) socket)
     "Run all other methods in a new thread."
     (with-slots (thread name) dispatcher
