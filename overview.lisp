@@ -68,13 +68,18 @@ priority, and definitely not a blocker."
 (defun pages ()
   `((:source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
                                              :git-version "master")
-     :uri-fragment "index.html")
+     :uri-fragment "http2.html"
+     :source-uri-fn ,(MAKE-GIT-SOURCE-URI-FN "http2" "https://github.com/zellerin/http2"
+                                            :git-version "master"))
 
     (:objects (, @reference)
      :source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
                                              :git-version "master")
      :uri-fragment "reference.html")
     (:objects (, @implementation)
+     :source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
+                                             :git-version "master"))
+    (:objects (,http2/server::@server-reference)
      :source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
                                              :git-version "master"))))
 

@@ -21,8 +21,6 @@ SETTINGS frame.")
   "Advise peer on our limit, for a server."
   (when *max-headers-size* `((:max-header-list-size . ,*max-headers-size*))))
 
-
-
 (defclass header-collecting-mixin ()
   ((headers              :accessor get-headers              :initarg :headers
                          :documentation "List of collected (header . value) pairs. Does not include `:method`, `:path`, etc.")
