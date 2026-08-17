@@ -259,12 +259,12 @@ FN is expected to send a data frames(s) to the stream."
                  (progn
                    (unless (eql (http2/core::get-state stream) 'http2/core::closed)
                      (funcall fn connection stream)
-                     (schedule-task http2/server::*scheduler* period
+                     (http2/scheduler:schedule-task http2/scheduler:*scheduler* period
                                     #'send-event-and-plan-next
                                     stream)))
                (end-of-file () nil)
                (http2/utils:communication-error () nil))))
-    (schedule-task http2/server::*scheduler* delay
+    (http2/scheduler:schedule-task http2/scheduler:*scheduler* delay
                    #'send-event-and-plan-next 'stream)))
 
 (define-exact-handler "/demo/event-stream"
