@@ -79,7 +79,7 @@
 
 (defsystem "http2"
   :version "2.1"
-  :depends-on ("http2/client" "http2/server" "http2/server/poll")
+  :depends-on ("http2/client" "http2/server" "http2/server/poll" "http2/pooled-class")
   :components ((:file "overview"))
   :description "HTTP/2 library, including a sample client and server.
 
@@ -146,6 +146,15 @@ Run these patterns against servers."
   :serial t
   :depends-on ("http2/server/threaded" "http2/server/poll")
   :pathname "server")
+
+(asdf:defsystem "http2/pooled-class"
+  :description "MOP based implementation of pooled classes."
+  :author "Tomáš Zellerin <tomas@zellerin.cz>"
+  :serial t
+  :depends-on ("closer-mop" "mgl-pax")
+  :pathname "pooled-class/"
+  :components ((:file "package")
+               (:file "pool-class")))
 
 (asdf:defsystem "http2/server/demo"
   :description "Demo content for the HTTP/2 server."
