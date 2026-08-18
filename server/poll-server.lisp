@@ -603,6 +603,7 @@ reading of the client hello."
     client))
 
 (defun handle-client-io (client dispatcher)
+  (declare (inline call-with-poll-info))
   (call-with-poll-info dispatcher (client-fdset-idx client)
                        (lambda (input-ready output-ready err-or-hup)
                          (when input-ready  (add-state client 'can-read-port))

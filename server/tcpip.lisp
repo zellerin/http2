@@ -182,6 +182,7 @@ Cleanup FDSET - including closing sockets - after BODY is run."
   `(call-with-fdset ,dispatcher
                     (lambda () ,@body)))
 
+(declaim (inline call-with-poll-info))
 (defun call-with-poll-info (dispatcher fd-idx fn)
   "Call FN with three parameters, INPUT-READY, OUTPUT-READY ERR-OR-HUP. It should
 process the available input and return whether there is
