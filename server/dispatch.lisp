@@ -107,7 +107,7 @@ variable.
   (get-authority (method (http2-stream)))
   (get-body (method (body-collecting-mixin)))
   (http-stream-to-string function)
-  (http2/client::fallback-all-is-ascii class))
+  (fallback-all-is-ascii class))
 
 (defsection @request-body
     (:title "Body of the request")

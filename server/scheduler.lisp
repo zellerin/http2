@@ -1,3 +1,6 @@
+(mgl-pax:define-package #:http2/scheduler
+    (:use #:cl #:mgl-pax))
+
 (in-package :http2/scheduler)
 
 (defsection @scheduling (:title "Scheduled tasks in server")
