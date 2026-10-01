@@ -298,21 +298,7 @@ This poses several topics:
 - We can buffer all the input and send it when there is an opportunity automatically.
   Problem - potentially conses a lot."
   "Starting from the low-level, options are:"
-  )
-
-(defsection @data-classes (:title "Classes")
-  (constant-output-stream class)
-  (get-output-buffer generic-function))
-
-(defclass body-collecting-mixin ()
-  ((body :accessor get-body :initarg :body
-         :documentation "Body of the request as an octet vector.
-
-May be empty if some higher priority mixin (e.g., UTF8-PARSER-MIXIN) processed
-the data."))
-  (:default-initargs :body nil)
-  (:documentation
-   "Collects all data payloads parts to one octet array (unless diverted)."))
+  (http-stream-to-string function))
 
 (defclass text-collecting-stream ()
   ((text :accessor get-text :initarg :text))
@@ -327,12 +313,6 @@ converted to proper encoding) into its TEXT slot."))
 HTTP-STREAM-TO-VECTOR then assembles the text from individual chunks."
   (with-output-to-string (*standard-output*)
     (mapc 'princ (nreverse (get-text http-stream)))))
-
-(defclass constant-output-stream (trivial-gray-streams:fundamental-binary-output-stream binary-stream)
-  ((output-buffer :accessor get-output-buffer))
-  (:default-initargs :to-write 0 :to-store 0)
-  (:documentation
-   "Binary stream that accepts new octets to the output-buffer"))
 
 (defun parse-window-update-frame (http-stream flags)
   (declare (ignorable http-stream flags))
@@ -412,7 +392,8 @@ frame from START to END.")
 (defmethod apply-text-data-frame ((stream text-collecting-stream) text)
   (push text (get-text stream)))
 
-(defsection @data-write (:title "Writing"))
+(defsection @data-write (:title "Writing")
+  (write-binary-payload function))
 
 (defun write-binary-payload (connection stream payload &key (end-stream t))
   "Write binary PAYLOAD to the http2 STREAM.
@@ -445,52 +426,15 @@ continues when window size increases."
         (setf window-size-increment-callback #'write-chunk)
         (write-chunk stream)))))
 
-(defsection @lisp-stream-emulation
-    (:title "Emulate Lisp stream over frames")
+(defclass body-collecting-mixin ()
+  ((body :accessor get-body :initarg :body
+         :documentation "Body of the request as an octet vector.
 
-  "TODO: sort docs below"
-  (compile-payload-from-stream dref:macro) ; in stream-overlay.lisp
-  (write-binary-payload function)
-  (make-transport-output-stream function) ; in stream-overlay.lisp, fix export
-  (multi-part-data-stream class)
-  (http-stream-to-string function)
-  (@accepting-data section))
-
-(defmethod initialize-instance :after ((stream constant-output-stream) &key &allow-other-keys)
-  (setf (get-output-buffer stream)
-        (make-array 1024 :element-type '(unsigned-byte 8)
-                         :fill-pointer 0 :adjustable t)))
-
-(defmethod trivial-gray-streams:stream-write-byte ((stream constant-output-stream) byte)
-  (with-slots (output-buffer) stream
-    (vector-push-extend byte output-buffer)))
-
-#+maybe-not-needed
-(defun write-data-list-frame (stream data &rest keys &key padded end-stream)
-  "```
-  +---------------+-----------------------------------------------+
-  |                            Data (*)                         ...
-  +---------------------------------------------------------------+
-```
-
-  DATA frames (type=0x0) convey arbitrary, variable-length sequences of
-  octets associated with a stream.  One or more DATA frames are used,
-  for instance, to carry HTTP request or response payloads."
-  (declare (ignore padded end-stream))
-  (let ((length
-          (if (consp data)
-              (reduce #'+ data :key #'length)
-              (length data))))
-    (write-frame stream length 0 keys
-                 (lambda (buffer start data)
-                   (account-write-window-contribution (get-connection stream)
-                                                      stream length)
-                   (if (consp data)
-                       (dolist (chunk data)
-                         (replace buffer chunk :start1 start)
-                         (incf start (length chunk)))
-                       (replace buffer data :start1 start)))
-                 data)))
+May be empty if some higher priority mixin (e.g., UTF8-PARSER-MIXIN) processed
+the data."))
+  (:default-initargs :body nil)
+  (:documentation
+   "Collects all data payloads parts to one octet array (unless diverted)."))
 
 (defsection @tracing-windows (:title "Debugging window events")
   "You can run TRACE-PEER-WINDOW or TRACE-WINDOW to trace window change events. On
