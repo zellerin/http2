@@ -5,13 +5,11 @@
   :author "Tomáš Zellerin <tomas@zellerin.cz>"
   :license  "MIT"
   :serial t
-  :depends-on ("trivial-gray-streams" "anaphora"
-                                      "trivial-utf-8" "chipz" "mgl-pax")
+  :depends-on ("anaphora" "trivial-utf-8" "chipz" "mgl-pax")
   :components ((:module "core"
                 :components ((:file "utils")
                              (:file "package")
                              (:file "buffer-pool")
-                             (:file "pipe")
                              (:file "errors")
                              (:file "hpack")
                              #+nil                             (:file "glossary")
@@ -36,6 +34,7 @@
   :depends-on ("http2/core" "bordeaux-threads" "gzip-stream" "flexi-streams")
   :pathname "core"
   :components ((:file "stream-based-connections")
+               (:file "pipe")
                (:file "payload-streams")))
 
 (defsystem "http2/client"

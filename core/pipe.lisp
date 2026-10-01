@@ -21,7 +21,7 @@ At the moment, it is strictly for the purpose of testing, so not generally usabl
   (make-full-pipe function)
   (pipe-end-for-read class)
   (pipe-end-for-write class)
-  (get-index generic-function)
+;  (get-index generic-function)
   (binary-stream class)
   (@buffer-stream-and-pipes-impl section))
 
