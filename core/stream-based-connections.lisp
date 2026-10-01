@@ -1,3 +1,7 @@
+(mgl-pax:define-package #:http2/stream-overlay
+    (:use #:cl #:http2/core #:http2/utils #:mgl-pax)
+  (:import-from #:anaphora #:acond #:awhen #:aif #:it))
+
 (in-package http2/stream-overlay)
 
 (mgl-pax:defsection @stream-based-connection
@@ -81,3 +85,17 @@ write, read the header and process it."
                  (multiple-value-setq (receive-fn length)
                    (funcall receive-fn connection frame-content))))
       (force-output network-stream))))
+
+;; Note: this is exported from http2/core now (data.lisp), to be fixed.
+(defun make-transport-output-stream (http2-stream charset gzip)
+  "An OUTPUT-STREAM built atop HTTP2-STREAM with possible translating CHARSET to
+octets and compression (if GZIP set)."
+  (let* ((transport (make-instance 'payload-output-stream :base-http2-stream http2-stream)))
+    (when gzip
+      (setf transport (gzip-stream:make-gzip-output-stream transport)))
+    (when charset
+      (setf transport
+            (flexi-streams:make-flexi-stream
+             transport
+             :external-format charset)))
+    transport))

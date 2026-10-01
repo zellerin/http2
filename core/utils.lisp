@@ -1,6 +1,15 @@
 ;;;; Copyright 2022-2025 by Tomáš Zellerin
 
+(mgl-pax:define-package #:http2/utils
+    (:use :cl :mgl-pax)
+  (:import-from #:anaphora #:acond #:aif #:it))
+
 (in-package :http2/utils)
+
+(define-condition communication-error (serious-condition)
+  ((medium :accessor get-medium :initarg :medium
+           :initform nil)))
+
 
 (defsection @utils (:title "Utilities")
   (find-setting-code function)

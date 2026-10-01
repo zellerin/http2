@@ -5,15 +5,11 @@
   :author "Tomáš Zellerin <tomas@zellerin.cz>"
   :license  "MIT"
   :serial t
-  :depends-on ("trivial-gray-streams" "flexi-streams"
-                                      "anaphora" "gzip-stream" "alexandria"
-                                      "trivial-utf-8"
-                                      "chipz"
-                                      "mgl-pax"
-                                      "cl+ssl")
-  :components ((:file "package")
-               (:module "core"
+  :depends-on ("trivial-gray-streams" "flexi-streams" "anaphora" "gzip-stream" "alexandria"
+               "trivial-utf-8" "chipz" "mgl-pax")
+  :components ((:module "core"
                 :components ((:file "utils")
+                             (:file "package")
                              (:file "buffer-pool")
                              (:file "pipe")
                              (:file "errors")
@@ -49,7 +45,8 @@
   :serial t
   :pathname "client"
   :depends-on ("cl+ssl" "puri" "http2/stream-based")
-  :components ((:file "client-utils")
+  :components ((:file "package")
+               (:file "client-utils")
                (:file "client")
                (:file "tutorials")))
 
@@ -61,10 +58,11 @@
   :pathname "server"
   ;; FIXME: is /tls really needed?
   :depends-on ("puri" #+nil "http2/tls" "http2/core" "http2/stream-based" "http2/openssl")
-  :components ((:file "socket-dispatcher")
+  :components ((:file "scheduler")
+               (:file "package")
+               (:file "socket-dispatcher")
                (:file "logging")
-               (:file "dispatch")
-               (:file "scheduler")))
+               (:file "dispatch")))
 
 (defsystem "http2/server/threaded"
   :description "An example of http/2 server"
@@ -80,7 +78,8 @@
 (defsystem "http2"
   :version "2.1"
   :depends-on ("http2/client" "http2/server" "http2/server/poll" "http2/pooled-class")
-  :components ((:file "overview"))
+  :components ((:file "package")
+               (:file "overview"))
   :description "HTTP/2 library, including a sample client and server.
 
 The system also supports TEST-OP to run the test suite."
@@ -117,17 +116,21 @@ Run these patterns against servers."
 
 (defsystem "http2/tcpip"
   ;; note: it has to depend on cl+ssl
-  :depends-on ("cffi" "mgl-pax" "anaphora" "cl+ssl")
+  :depends-on ("cffi" "mgl-pax" "anaphora" "cl+ssl"
+                      "http2/core" ;  for utils
+                      )
   :defsystem-depends-on ("cffi-grovel")
-  :components ((:file "package")
-               (:cffi-grovel-file "server/poll-grovel")
-               (:file "server/tcpip")))
+  :pathname "server"
+  :components ((:file "tcpip-package")
+               (:cffi-grovel-file "poll-grovel")
+               (:file "tcpip")))
 
 (defsystem "http2/openssl"
   :defsystem-depends-on ("cffi-grovel")
   :depends-on ("cffi" "mgl-pax" "anaphora" "http2/tcpip" "http2/core")
   :pathname "tls"
-  :components ((:cffi-grovel-file "openssl-grovel")
+  :components ((:file "openssl-package")
+               (:cffi-grovel-file "openssl-grovel")
                (:file "openssl")))
 
 (asdf:defsystem "http2/server/poll"
