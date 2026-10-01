@@ -293,3 +293,26 @@ Guess encoding and need to gunzip from headers:
   (make-transport-input-stream-from-stream
    (make-instance 'payload-input-stream :base-http2-stream raw-stream)
    charset gzip))
+
+(defmacro compile-payload-from-stream ((stream-name charset gzip) &body body)
+  "Run BODY with STREAM-NAME bound to a stream named STREAM-NAME. Return octets
+that represent text written to that stream given specified CHARSET, possibly
+compressed.
+
+```cl-transcript
+(http2/core:compile-payload-from-stream (foo :utf8 nil) (princ \"Hello😃\" foo))
+=> #(72 101 108 108 111 240 159 152 131)
+```
+"
+  `(let* ((transport (make-instance 'constant-output-stream))
+          (base transport))
+     (when ,gzip
+       (setf transport (gzip-stream:make-gzip-output-stream transport)))
+     (awhen ,charset
+       (setf transport
+             (flexi-streams:make-flexi-stream
+              transport
+              :external-format ,charset)))
+     (with-open-stream (,stream-name transport)
+       ,@body
+       (get-output-buffer base))))

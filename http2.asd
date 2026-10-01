@@ -5,8 +5,8 @@
   :author "Tomáš Zellerin <tomas@zellerin.cz>"
   :license  "MIT"
   :serial t
-  :depends-on ("trivial-gray-streams" "flexi-streams" "anaphora" "gzip-stream" "alexandria"
-               "trivial-utf-8" "chipz" "mgl-pax")
+  :depends-on ("trivial-gray-streams" "anaphora"
+                                      "trivial-utf-8" "chipz" "mgl-pax")
   :components ((:module "core"
                 :components ((:file "utils")
                              (:file "package")
@@ -14,7 +14,7 @@
                              (:file "pipe")
                              (:file "errors")
                              (:file "hpack")
-#+nil                             (:file "glossary")
+                             #+nil                             (:file "glossary")
                              (:file "frames/http2-stream")
                              (:file "classes")
                              (:file "frames")
@@ -33,10 +33,10 @@
   :author "Tomáš Zellerin <tomas@zellerin.cz>"
   :license  "MIT"
   :serial t
-  :depends-on ("http2/core" "bordeaux-threads")
+  :depends-on ("http2/core" "bordeaux-threads" "gzip-stream" "flexi-streams")
   :pathname "core"
   :components ((:file "stream-based-connections")
-                 (:file "payload-streams")))
+               (:file "payload-streams")))
 
 (defsystem "http2/client"
   :description "An example of http/2 client"
