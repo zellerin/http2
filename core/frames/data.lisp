@@ -366,18 +366,18 @@ Run PEER-ENDS-HTTP-STREAM callback on the stream if appropriate."
        (maybe-end-stream flags active-stream)
        (values #'parse-frame-header 9)))))
 
-
-
 (defgeneric apply-data-frame (stream payload start end)
   (:documentation
    "STREAM (a HTTP/2 stream) should process received PAYLOAD from the data
-frame from START to END.")
+frame from START to END, and send appropriate window updates.")
 
   ;; FIXME: we should not send small updates
 
   (:method (stream payload start end)
     "Just ignore the data and warn about it."
-    (warn 'no-payload-action :class stream))
+    (warn 'no-payload-action :class stream)
+    ;; still send window update
+    )
 
   (:method ((stream body-collecting-mixin) data start end)
     "Concatenate received data to the BODY slot of the object."
