@@ -134,7 +134,7 @@ Run these patterns against servers."
   :description "Asyncronous polling implementations of HTTP2 server."
   :author "Tomáš Zellerin <tomas@zellerin.cz>"
   :serial t
-  :depends-on ("mgl-pax" "puri" "http2/server/shared" "http2/openssl" "let-over-lambda")
+  :depends-on ("mgl-pax" "puri" "http2/server/shared" "http2/openssl")
   :pathname "server"
   :components ((:file "poll-openssl")
                (:file "poll-server")))
@@ -151,6 +151,6 @@ Run these patterns against servers."
   :description "Demo content for the HTTP/2 server."
   :author "Tomáš Zellerin <tomas@zellerin.cz>"
   :serial t
-  :depends-on ("http2/server" "cl-who" "parenscript" "let-over-lambda")
+  :depends-on ("http2/server" "cl-who" "parenscript")
   :pathname "server"
   :components ((:file "demo")))
