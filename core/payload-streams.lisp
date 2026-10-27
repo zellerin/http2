@@ -308,7 +308,7 @@ Guess encoding and need to gunzip from headers:
     (:title "Emulate Lisp stream over frames")
 
   "TODO: sort docs below"
-  (compile-payload-from-stream dref:macro) ; in stream-overlay.lisp
+  (compile-payload-from-stream mgl-pax:macro) ; in stream-overlay.lisp
   (write-binary-payload function)
   (make-transport-output-stream function) ; in stream-overlay.lisp, fix export
   (multi-part-data-stream class)
