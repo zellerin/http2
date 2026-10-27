@@ -66,22 +66,19 @@ priority, and definitely not a blocker."
   (foobar foobar))
 
 (defun pages ()
-  `((:source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
-                                             :git-version "master")
-     :uri-fragment "http2.html"
-     :source-uri-fn ,(MAKE-GIT-SOURCE-URI-FN "http2" "https://github.com/zellerin/http2"
-                                            :git-version "master"))
-
-    (:objects (, @reference)
-     :source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
-                                             :git-version "master")
-     :uri-fragment "reference.html")
-    (:objects (, @implementation)
-     :source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
-                                             :git-version "master"))
-    (:objects (,http2/server::@server-reference)
-     :source-uri-fn ,(make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
-                                             :git-version "master"))))
+  (let ((uri-fn (make-git-source-uri-fn "http2" "https://github.com/zellerin/http2"
+                                        :git-version "89930374c788b2090f6d489e1d56d4641341b3bb")))
+    `((:source-uri-fn ,uri-fn :uri-fragment "http2.html")
+      (:objects (, @reference)
+       :source-uri-fn ,uri-fn
+       :uri-fragment "reference.html")
+      (:objects (, @implementation)
+       :source-uri-fn ,uri-fn)
+      (:objects (,http2/server::@server-reference)
+       :source-uri-fn ,uri-fn)
+      (:source-uri-fn ,uri-fn
+       :uri-fragment "internals.html"
+       :objects (,http2/core::@doc-graphs)))))
 
 (defun make-release-documentation ()
   "Make package documentation for the release:
@@ -90,6 +87,4 @@ priority, and definitely not a blocker."
 - README to be distributed with the package"
   (let ((*default-pathname-defaults* (asdf:system-relative-pathname "http2" "doc/")))
     (mgl-pax:update-asdf-system-readmes @overview "http2")
-    (mgl-pax:update-asdf-system-html-docs @index "http2" :pages (pages))))
-;
-; emacs-lisp: (bind-key
+    (mgl-pax:update-asdf-system-html-docs (list @index  http2/core::@doc-graphs) "http2" :pages (pages))))
