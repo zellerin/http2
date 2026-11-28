@@ -1,10 +1,12 @@
 (in-package http2/server)
 
 (defsection @logging (:title "Server logging")
-  "By default, vanilla servers log basic information. Current implementation logs
-to the *STANDARD-OUTPUT* via *LOG-STREAM*. The specific output is subject to
-change. For fixed output you can implement your own logging using provided
-interface.
+  "Vanilla servers can and do log basic information such as dispatcher start and
+stop, client connection and disconnection, stream processing and stream
+closed. Vanilla server implementation logs to the *STANDARD-OUTPUT* via
+*LOG-STREAM*. The specific output is intended for human use and is subject to
+changes. For fixed output you can implement your own logging using provided
+interface functions.
 "
   (*log-stream* (variable '*standard-output*))
   (logging-connection-mixin class)
