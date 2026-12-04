@@ -344,11 +344,14 @@ cli."
       (terpri)
       (values key-file cert-file))))
 
-(defmethod initialize-instance :after ((object easy-certificated-context-mixin) &key hostname)
-  (when hostname
-    (with-slots (private-key-file certificate-file) object
-      (setf private-key-file (namestring (find-private-key-file hostname))
-            certificate-file (namestring (find-certificate-file private-key-file))))))
+(defmethod initialize-instance :after ((object easy-certificated-context-mixin)
+                                       &key (hostname "localhost")
+                                        ((:private-key-file new-pf) (find-private-key-file hostname))
+                                        ((:certificate-file new-cf) (find-certificate-file new-pf)))
+  "Derive the certificate and key files from HOSTNAME unless either was given."
+  (with-slots (private-key-file certificate-file) object
+    (setf private-key-file (namestring new-pf)
+          certificate-file (namestring new-cf))))
 
 (defsection @errs ()
   "There is quite a few error conditions there, but some packages need common
