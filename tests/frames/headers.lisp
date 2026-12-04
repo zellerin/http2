@@ -98,6 +98,34 @@ SPLITS sets where the data are split.
   (signals http2/core::decompression-failed
     (http2/tests/support:with-dummy-stream (dummy) (http2/core::read-and-add-headers #(128) dummy 0 1 0 0))))
 
+(deftest long-header-value ()
+  "A field longer than 4 KiB decodes (some sites send such link/CSP fields)."
+  (http2/tests/support:with-dummy-stream (dummy)
+    (let* ((value (make-string 7000 :initial-element #\a))
+           (block (http2/hpack::compile-headers `(("link" ,value)) nil)))
+      (http2/core::read-and-add-headers block dummy 0 (length block) 4 0)
+      (is (equal value (cdr (assoc "link" (http2/core::get-headers dummy)
+                                   :test #'equal)))))))
+
+(deftest header-size-limit-is-per-header-block ()
+  "Each header block gets the whole *MAX-HEADERS-SIZE* (RFC 9113 §6.5.2)."
+  (let ((http2/core::*max-headers-size* 300))
+    (http2/tests/support:with-dummy-stream (dummy)
+      (let ((block (http2/hpack::compile-headers
+                    `(("link" ,(make-string 150 :initial-element #\l))) nil)))
+        (http2/core::read-and-add-headers block dummy 0 (length block) 4 0)
+        (http2/core::read-and-add-headers block dummy 0 (length block) 4 0)
+        (is (= 2 (count "link" (http2/core::get-headers dummy)
+                        :key #'car :test #'equal)))))))
+
+(deftest header-count-limit ()
+  "*MAX-HEADERS-COUNT* works from the first header."
+  (let ((http2/core::*max-headers-count* 2))
+    (http2/tests/support:with-dummy-stream (dummy)
+      (let ((block (http2/hpack::compile-headers '(("a" "1") ("b" "2")) nil)))
+        (http2/core::read-and-add-headers block dummy 0 (length block) 4 0)
+        (is (= 2 (length (http2/core::get-headers dummy))))))))
+
 (deftest authority ()
   "Header name from indexed without value gives an error. "
   (signals http2/core::decompression-failed
