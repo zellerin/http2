@@ -251,6 +251,13 @@ Do not check whether write is possible."
   (decf (get-peer-window-size connection) length)
   (decf (get-peer-window-size stream) length))
 
+(defun send-read-window-update (connection stream octets)
+  "Credit OCTETS of consumed DATA to the connection and the stream windows.
+Nothing for 0: WINDOW_UPDATE 0 is a PROTOCOL_ERROR (RFC 9113 §6.9)."
+  (when (plusp octets)
+    (write-window-update-frame connection octets)
+    (write-window-update-frame stream octets)))
+
 (defsection @data (:title "Data and flow control")
   "HTTP streams can receive some data (content, body). We can treat in
 several ways:
@@ -399,14 +406,14 @@ frame from START to END.")
     (warn 'no-payload-action :class stream))
 
   (:method ((stream body-collecting-mixin) data start end)
-    "Concatenate received data to the BODY slot of the object."
+    "Concatenate received data to the BODY slot of the object, and credit the
+octets from START to END (not the whole buffer)."
     (setf (get-body stream)
           (concatenate '(vector (unsigned-byte 8))
                        (get-body stream)
                        (subseq data start end) ))
     (with-slots (connection) stream
-      (write-window-update-frame connection (length data))
-      (write-window-update-frame stream (length data)))))
+      (send-read-window-update connection stream (- end start)))))
 
 (defmethod apply-text-data-frame ((stream text-collecting-stream) text)
   (push text (get-text stream)))

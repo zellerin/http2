@@ -30,6 +30,48 @@
                            :padded padding))))
 
 
+(defclass body-server-stream (server-stream body-collecting-mixin) ())
+
+(defclass gzip-server-stream (server-stream header-collecting-mixin gzip-decoding-mixin) ())
+
+(defun window-update-increments (octets)
+  "Increments of the WINDOW_UPDATE frames in OCTETS."
+  (let ((octets (coerce octets '(simple-array (unsigned-byte 8) (*)))))
+    (loop with start = 0
+          while (< start (length octets))
+          for length = (aref/wide octets start 3)
+          when (= 8 (aref octets (+ start 3)))
+            collect (ldb (byte 31 0) (aref/wide octets (+ start 9) 4))
+          do (incf start (+ 9 length)))))
+
+(fiasco:deftest empty-data-sends-no-window-update/test ()
+  "§6.9: an empty DATA frame must not be answered with WINDOW_UPDATE 0."
+  (multiple-value-bind (client server) (make-pair :stream-class 'body-server-stream)
+    (let ((stream (open-request client)))
+      (pump client server)
+      (write-data-frame stream (make-octet-buffer 0) :end-stream t)
+      (pump client server)
+      (fiasco:is (null (window-update-increments (get-to-write server))))))
+  (multiple-value-bind (client server) (make-pair :stream-class 'gzip-server-stream)
+    (let ((stream (open-request client)))
+      (pump client server)
+      (handler-bind ((warning #'muffle-warning))
+        (write-data-frame stream (make-octet-buffer 0) :end-stream t)
+        (pump client server))
+      (fiasco:is (null (window-update-increments (get-to-write server)))))))
+
+(fiasco:deftest data-credits-its-own-octets/test ()
+  "WINDOW_UPDATE credits the DATA payload, not the whole buffer it came in."
+  (multiple-value-bind (client server) (make-pair :stream-class 'body-server-stream)
+    (let ((stream (open-request client)))
+      (pump client server)
+      (write-data-frame stream (make-initialized-octet-buffer #(1 2 3)) :end-stream t)
+      (pump client server)
+      (fiasco:is (equal '(3 3) (window-update-increments (get-to-write server))))
+      (pump server client)
+      (fiasco:is (= 65535 (get-peer-window-size client)))
+      (fiasco:is (= 65535 (get-peer-window-size stream))))))
+
 (defclass test-buffered-stream (http2-stream http2-connection write-buffer-connection-mixin)
   ((snippets        :accessor get-snippets        :initarg :snippets))
   (:default-initargs :snippets nil :stream-id 0))
