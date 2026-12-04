@@ -262,6 +262,12 @@ Base class for more detailed errors."))
                   stream))
         (call-next-method))))
 
+(define-condition refused-stream (http-stream-error)
+  ((limit :accessor get-limit :initarg :limit))
+  (:default-initargs :code +refused-stream+)
+  (:documentation
+   "The peer opened a stream above our SETTINGS_MAX_CONCURRENT_STREAMS (RFC 9113 §5.1.2)."))
+
 (define-condition http-stream-error-received (http-stream-error)
   ())
 

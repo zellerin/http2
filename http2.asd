@@ -101,6 +101,7 @@ Run these patterns against servers."
                     (symbol-call :fiasco '#:run-package-tests :package '#:http2/tests))
   :components ((:file "support")
                (:file "tests")
+               (:file "frames/pair")
                (:file "tcpip")
                (:file "utils")
                (:file "test-samples")
@@ -112,6 +113,7 @@ Run these patterns against servers."
                (:file "poll-server")
                (:file "frames")
                (:file "frames/headers")
+               (:file "frames/max-concurrent-streams")
                (:file "frames/data")
                (:file "test")))
 

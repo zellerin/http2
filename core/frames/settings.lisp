@@ -71,8 +71,7 @@ The setting relates to the CONNECTION. NAME is a keyword symbol (see
         (setf (get-peer-accepts-push connection) (plusp value))))
 
   (:method (connection (name (eql :max-concurrent-streams)) value)
-    ;; do something
-    ))
+    (setf (get-peer-max-concurrent-streams connection) value)))
 
 (define-frame-type 4 :settings-frame
     "```
@@ -101,17 +100,17 @@ The setting relates to the CONNECTION. NAME is a keyword symbol (see
       "Parse settings frame. If this is ACK settings frame, invoke PEER-ACKS-SETTINGS
 callback, otherwise invoke SET-PEER-SETTING callback for each setting in the
 recieved order."
-      (assert (zerop start))
+      ;; LENGTH is the end of the payload in DATA; START need not be 0.
       (cond
         ((get-flag flags :ack)
-         (when (plusp length)
+         (when (> length start)
            (error "Ack settings frame must be empty. We should close connection."))
          (peer-acks-settings connection))
         (t
-         (unless (zerop (mod length 6))
+         (unless (zerop (mod (- length start) 6))
            (connection-error 'incorrect-settings-frame-size connection))
          (loop
-           for idx from 0 to (1- length) by 6
+           for idx from start below length by 6
            for identifier = (aref/wide data idx 2)
            and value = (aref/wide data (+ 2 idx) 4)
            for name = (find-setting-by-id identifier)

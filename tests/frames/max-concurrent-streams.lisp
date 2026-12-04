@@ -1,0 +1,16 @@
+(in-package http2/tests/frames)
+
+(fiasco:deftest max-concurrent-streams/test ()
+  "§5.1.2: streams above our SETTINGS_MAX_CONCURRENT_STREAMS are refused; the peer learns the limit."
+  (multiple-value-bind (client server) (make-pair :max-concurrent-streams 1)
+    (fiasco:is (eql 1 (get-peer-max-concurrent-streams client)))
+    (open-request client)
+    (pump client server)
+    (open-request client)
+    (pump client server)
+    (fiasco:is (equal '((3 3 #.http2/core::+refused-stream+)) (frame-summary (take-octets server))))
+    (fiasco:is (equal '(1) (mapcar #'http2/core::get-stream-id (get-streams server))))
+    (open-request client)
+    (pump client server)
+    (fiasco:is (equal '((3 5 #.http2/core::+refused-stream+)) (frame-summary (take-octets server)))
+               "a refused header block still updates HPACK state")))
