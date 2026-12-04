@@ -40,3 +40,13 @@ Test that
     (http2/core:with-padding-marks (nil (http2/core:flags-to-code '(:padded t)) start end)
       (fiasco:is (= start 1))
       (fiasco:is (= end 7)))))
+
+(fiasco:deftest settings-frames-in-one-buffer/test ()
+  "Two SETTINGS frames in one buffer: the second payload starts past offset 0."
+  (let ((connection (make-instance 'http2/tests/support:dummy-connection)))
+    (process-frames connection
+                    (make-initialized-octet-buffer
+                     #(0 0 6 4 0 0 0 0 0  0 4 0 0 3 232     ; INITIAL_WINDOW_SIZE 1000
+                       0 0 6 4 0 0 0 0 0  0 5 0 0 78 32)))  ; MAX_FRAME_SIZE 20000
+    (fiasco:is (= 1000 (http2/core::get-initial-peer-window-size connection)))
+    (fiasco:is (= 20000 (get-max-peer-frame-size connection)))))
