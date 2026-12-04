@@ -228,7 +228,8 @@ wrapped in WITH-SSL-CONTEXT."
 (defcfun "SSL_CTX_use_certificate_file" :int (ctx :pointer) (path :string) (type :int))
 (defcfun ("SSL_CTX_set_alpn_select_cb" ssl-ctx-set-alpn-select-cb) :void
   (ctx :pointer)
-  (alpn-select-cb :pointer))
+  (alpn-select-cb :pointer)
+  (arg :pointer))
 (defcfun "SSL_CTX_set_cipher_list" :int (ctx :pointer) (str :string))
 (defcfun "SSL_CTX_set_ciphersuites" :int (ctx :pointer) (str :string))
 
@@ -323,7 +324,7 @@ We should also limit allowed ciphers, but we do not.")
   (:method ((dispatcher h2-server-context-mixin))
     "For servers"
     (let ((context (call-next-method)))
-      (ssl-ctx-set-alpn-select-cb  context (get-callback 'select-h2-callback))
+      (ssl-ctx-set-alpn-select-cb  context (get-callback 'select-h2-callback) (null-pointer))
       context))
 
   (:method ((dispatcher certificated-context-mixin))
