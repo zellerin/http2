@@ -19,3 +19,11 @@
     (is (= 1 (aref/wide seq 0 1)))
     (is (= #x102) (aref/wide seq 0 2))
     (is (= #x102030) (aref/wide seq 0 4))))
+
+(deftest explicit-tls-files-are-kept ()
+  "Certificate and key files given as initargs are not replaced by HOSTNAME's."
+  (let ((context (make-instance 'http2/core::easy-certificated-context-mixin
+                                :certificate-file "/certs/explicit.pem"
+                                :private-key-file "/certs/explicit.key")))
+    (is (equal "/certs/explicit.pem" (slot-value context 'http2/core::certificate-file)))
+    (is (equal "/certs/explicit.key" (slot-value context 'http2/core::private-key-file)))))

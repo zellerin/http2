@@ -352,11 +352,16 @@ cli."
       (terpri)
       (values key-file cert-file))))
 
-(defmethod initialize-instance :after ((object easy-certificated-context-mixin) &key hostname)
-  (when hostname
-    (with-slots (private-key-file certificate-file) object
-      (setf private-key-file (namestring (find-private-key-file hostname))
-            certificate-file (namestring (find-certificate-file private-key-file))))))
+(defmethod initialize-instance :after ((object easy-certificated-context-mixin)
+                                      &key hostname
+                                           (certificate-file nil certificate-file-p)
+                                           (private-key-file nil private-key-file-p))
+  "Derive the certificate and key files from HOSTNAME unless either was given."
+  (unless (or certificate-file-p private-key-file-p)
+    (when hostname
+      (with-slots (private-key-file certificate-file) object
+        (setf private-key-file (namestring (find-private-key-file hostname))
+              certificate-file (namestring (find-certificate-file private-key-file)))))))
 
 (defsection @errs ()
   "There is quite a few error conditions there, but some packages need common
