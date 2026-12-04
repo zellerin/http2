@@ -253,6 +253,15 @@ At the beginning, invoke APPLY-STREAM-PRIORITY if priority was present."
                        (replace buffer headers :start1 start)))
                  headers priority)))
 
+(defun pseudo-header-name (name)
+  "NAME, or the keyword of a pseudo-header sent with a literal name (\":method\")."
+  (or (and (stringp name)
+           (cdr (assoc name '((":method" . :method) (":scheme" . :scheme)
+                              (":authority" . :authority) (":path" . :path)
+                              (":status" . :status) (":protocol" . :protocol))
+                       :test #'string=)))
+      name))
+
 (defun read-and-add-headers (data http-stream start end flags header-flags)
   "Read http headers from payload in DATA, starting at START.
 
@@ -278,7 +287,9 @@ continuation flags, if any, so must be separate."
                                      (http-stream-error 'lowercase-header-field-name
                                                         http-stream
                                                         :name name :value value))
-                                   (add-header connection http-stream name value))
+                                   ;; Literal names are strings; static-table ones keywords.
+                                   (add-header connection http-stream
+                                               (pseudo-header-name name) value))
                (get-decompression-context connection) data start end))))
     (cond
       ((and end-headers to-backtrace)
