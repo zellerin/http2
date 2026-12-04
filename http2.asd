@@ -114,6 +114,7 @@ Run these patterns against servers."
                (:file "frames")
                (:file "frames/headers")
                (:file "frames/data")
+               (:file "frames/push-promise")
                (:file "test")))
 
 (defsystem "http2/tcpip"

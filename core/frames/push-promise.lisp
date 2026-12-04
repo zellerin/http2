@@ -60,7 +60,6 @@
     ;; reader
     (lambda (connection data http-stream flags)
       ;; TODO: fix reader to vector, implement, dont forget padding
-      (declare (ignore connection data start length))
-      "Raise an error, as we do not handle promise frames, and do not advertise that we
-do."
-      (error "Reading promise N/A")))
+      (declare (ignore data start length))
+      "Connection error PROTOCOL_ERROR: we never enable push (RFC 9113 §8.4)."
+      (connection-error 'push-promise-refused connection)))
