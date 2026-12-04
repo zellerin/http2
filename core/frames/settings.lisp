@@ -26,6 +26,10 @@ The setting relates to the CONNECTION. NAME is a keyword symbol (see
     (warn 'unimplemented-feature :format-control "Peer settings not used - ~a ~a."
                                  :format-arguments (list name value)))
 
+  (:method (connection (name string) value)
+    "Unknown identifier (named \"ID#n\"): ignore it (RFC 9113 §6.5.2)."
+    (declare (ignore connection name value)))
+
   (:method (connection (name (eql :header-table-size)) value)
     (declare (type (unsigned-byte 32) value))
     (let ((context (get-decompression-context connection)))
