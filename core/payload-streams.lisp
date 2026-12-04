@@ -262,11 +262,11 @@ compression."
              :external-format it)))
     transport))
 
-(defun make-transport-output-stream (raw-stream charset gzip)
-  "An OUTPUT-STREAM built atop RAW STREAM with added text to binary encoding using
-charset (as understood by flexi-streams) and possibly gzip compression."
+(defun make-transport-output-stream (http2-stream charset gzip)
+  "An OUTPUT-STREAM built atop HTTP2-STREAM with possible translating CHARSET to
+octets (as understood by flexi-streams) and compression (if GZIP set)."
   (make-transport-output-stream-from-stream
-   (make-instance 'payload-output-stream :base-http2-stream raw-stream)
+   (make-instance 'payload-output-stream :base-http2-stream http2-stream)
    charset gzip))
 
 (defun make-transport-input-stream-from-stream (raw-stream charset encoded)

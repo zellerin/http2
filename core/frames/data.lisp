@@ -487,19 +487,6 @@ compressed.
        ,@body
        (get-output-buffer base))))
 
-(defun make-transport-output-stream (http2-stream charset gzip)
-  "An OUTPUT-STREAM built atop HTTP2-STREAM with possible translating CHARSET to
-octets and compression (if GZIP set)."
-  (let* ((transport (make-instance 'http2/stream-overlay::payload-output-stream :base-http2-stream http2-stream)))
-    (when gzip
-      (setf transport (gzip-stream:make-gzip-output-stream transport)))
-    (when charset
-      (setf transport
-            (flexi-streams:make-flexi-stream
-             transport
-             :external-format charset)))
-    transport))
-
 #+maybe-not-needed
 (defun write-data-list-frame (stream data &rest keys &key padded end-stream)
   "```
