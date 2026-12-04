@@ -113,6 +113,7 @@ Run these patterns against servers."
                (:file "poll-server")
                (:file "frames")
                (:file "frames/headers")
+               (:file "frames/max-concurrent-streams")
                (:file "frames/data")
                (:file "test")))
 

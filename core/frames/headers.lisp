@@ -284,6 +284,9 @@ continuation flags, if any, so must be separate."
       ((and end-headers to-backtrace)
        (connection-error 'incomplete-header connection :octets (subseq data to-backtrace end)))
       (end-headers
+       ;; Refuse only now: the whole block had to go through HPACK.
+       (when (get-refused-limit http-stream)
+         (http-stream-error 'refused-stream http-stream :limit (get-refused-limit http-stream)))
        (process-end-headers connection http-stream)
        (maybe-end-stream header-flags http-stream)
        (values #'parse-frame-header 9))

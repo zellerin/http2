@@ -71,8 +71,7 @@ The setting relates to the CONNECTION. NAME is a keyword symbol (see
         (setf (get-peer-accepts-push connection) (plusp value))))
 
   (:method (connection (name (eql :max-concurrent-streams)) value)
-    ;; do something
-    ))
+    (setf (get-peer-max-concurrent-streams connection) value)))
 
 (define-frame-type 4 :settings-frame
     "```
