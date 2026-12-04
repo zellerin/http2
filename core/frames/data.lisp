@@ -451,7 +451,6 @@ continues when window size increases."
   (compile-payload-from-stream dref:macro)
   (write-binary-payload function)
   (make-transport-output-stream function)
-  (multi-part-data-stream class)
   (http-stream-to-string function)
   (@accepting-data section))
 
