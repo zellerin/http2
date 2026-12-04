@@ -32,6 +32,14 @@ Test that
           (fiasco:is (equalp (get-headers stream) (getf expected :headers)))
           stream)))))
 
+(fiasco:deftest unknown-setting-is-ignored/test ()
+  "An unknown SETTINGS identifier is ignored without a warning."
+  (let ((connection (make-instance 'http2/tests/support:dummy-connection))
+        (warnings '()))
+    (handler-bind ((warning (lambda (w) (push w warnings) (muffle-warning w))))
+      (set-peer-setting connection (http2/core::find-setting-by-id #x4876) 1))
+    (fiasco:is (null warnings))))
+
 (fiasco:deftest with-padding-marks/test ()
   "Test that the padding is removed correctly for further processing."
   (let ((start 0)
