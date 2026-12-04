@@ -214,6 +214,11 @@ connection. The client sent something different.")
    (value        :accessor get-value        :initarg :value)
    (allowed      :accessor get-allowed      :initarg :allowed)))
 
+(define-condition push-promise-refused (protocol-error)
+  ()
+  (:report
+   "Received PUSH_PROMISE, but push is not enabled (RFC 9113 §8.4)."))
+
 (define-condition incorrect-enable-push-value (protocol-error)
   ((value :accessor get-value :initarg :value))
   (:report "Client must have ENABLE-PUSH 0 or 1. Server must have ENABLE-PUSH 0."))
