@@ -244,9 +244,10 @@ setting can have any value between 2^14 (16,384) and 2^24-1
 
 (deftype http2-stream-state ()
   "HTTP2 state. Currently a symbol from fixed list, might be a number in future."
-  '(member idle open closed
-    half-closed/local half-closed/remote
-    reserved/local reserved/remote))
+  ;; The stream code sets HTTP2/CORE symbols, not ones of this package.
+  '(member http2/core::idle open http2/core::closed
+    http2/core::half-closed/local http2/core::half-closed/remote
+    http2/core::reserved/local http2/core::reserved/remote))
 
 
 (defvar *trace-level* 1)
