@@ -112,6 +112,7 @@ Run these patterns against servers."
                (:file "server")
                (:file "poll-server")
                (:file "frames")
+               (:file "frames/flow-control")
                (:file "frames/headers")
                (:file "frames/data")
                (:file "test")))

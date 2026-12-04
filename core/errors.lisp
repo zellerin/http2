@@ -226,8 +226,15 @@ size (2^24-1 or 16,777,215 octets), inclusive."))
 
 (define-condition incorrect-initial-window-size-value (protocol-error)
   ((value :accessor get-value :initarg :value))
+  (:default-initargs :code +flow-control-error+)
   (:report
    "SETTINGS_INITIAL_WINDOW_SIZE must be below 2^31."))
+
+(define-condition window-overflow (connection-error)
+  ((increment :accessor get-increment :initarg :increment :initform nil))
+  (:default-initargs :code +flow-control-error+)
+  (:report
+   "A flow-control window would exceed 2^31-1 (RFC 9113 §6.9.1, §6.9.2)."))
 
 (define-condition bad-stream-state (connection-error)
   ((allowed   :accessor get-allowed   :initarg :allowed)
@@ -358,6 +365,12 @@ Base class for more detailed errors."))
   (:default-initargs :code +protocol-error+)
   (:documentation
    "A receiver MUST treat the receipt of a WINDOW_UPDATE frame with a flow-control window increment of 0 as a stream error."))
+
+(define-condition stream-window-overflow (http-stream-error)
+  ((increment :accessor get-increment :initarg :increment :initform nil))
+  (:default-initargs :code +flow-control-error+)
+  (:documentation
+   "A WINDOW_UPDATE would raise a stream window above 2^31-1 (RFC 9113 §6.9.1)."))
 
 (define-condition null-connection-window-update (protocol-error)
   ()
