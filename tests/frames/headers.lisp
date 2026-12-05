@@ -93,6 +93,20 @@ SPLITS sets where the data are split.
     (http2/tests/headers :bind-to-package #:http2/tests/headers
                        :in http2/tests::http2/tests))
 
+(deftest literal-pseudo-headers ()
+  "Pseudo-headers sent with literal names (\":method\") set the request fields."
+  (let* ((stream (make-instance 'http2/core::server-stream
+                                :connection (make-instance 'http2/tests/support:dummy-connection)
+                                :stream-id 1))
+         (block (http2/hpack::compile-headers
+                 '((":method" "POST") (":scheme" "https")
+                   (":path" "/x") (":authority" "localhost"))
+                 nil)))
+    (setf block (coerce block '(simple-array (unsigned-byte 8) (*))))
+    (http2/core::read-and-add-headers block stream 0 (length block) 4 0)
+    (is (equal "POST" (http2/core::get-method stream)))
+    (is (equal "/x" (http2/core::get-path stream)))))
+
 (deftest zero-index ()
   "Test that zero-entry index gives proper error"
   (signals http2/core::decompression-failed
