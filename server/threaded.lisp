@@ -1,7 +1,12 @@
 (in-package #:http2/server/threaded)
 
 (defclass threaded-dispatcher (base-dispatcher)
-  ((connections :accessor get-connections :initarg :connections))
+  ((connections :accessor get-connections :initarg :connections)
+   (workers :accessor get-workers :initform nil
+            :documentation
+            "(THREAD . SOCKET) for each connection thread that is still running.")
+   (workers-lock :reader get-workers-lock
+                 :initform (bt:make-lock "http2 connection threads")))
   (:documentation
    "Specialize DO-NEW-CONNECTION to process new connections each in a separate thread. ")
   (:default-initargs :connections (make-array 10 :fill-pointer 0 :adjustable t)))
@@ -29,20 +34,49 @@
         (context cl+ssl::*ssl-global-context*)
         (connection (make-connection-object dispatcher)))
     (track-connection dispatcher connection)
-    (bt:make-thread
-     (lambda ()
-       (cl+ssl:with-global-context (context)
-         (unwind-protect
-              (with-standard-handlers ()
-                (restart-case
-                    (with-open-stream (stream (server-socket-stream socket dispatcher))
-                      (http2/server::process-server-stream stream
-                                                           :connection connection))
-                  (kill-client-connection () nil)))
-           (setf (aref (get-connections dispatcher) (position connection (get-connections dispatcher)))
-                 nil)))) ; FIXME:
-     ;; TODO: peer IP and port to name?
-     :name "HTTP2 server thread for connection" )))
+    ;; Hold the lock until registered, so a short-lived thread cannot unregister first.
+    (bt:with-lock-held ((get-workers-lock dispatcher))
+      (push
+       (cons
+        (bt:make-thread
+         (lambda ()
+           (cl+ssl:with-global-context (context)
+             (unwind-protect
+                  (with-standard-handlers ()
+                    (restart-case
+                        (with-open-stream (stream (server-socket-stream socket dispatcher))
+                          (http2/server::process-server-stream stream
+                                                               :connection connection))
+                      (kill-client-connection () nil)))
+               (setf (aref (get-connections dispatcher) (position connection (get-connections dispatcher)))
+                     nil)               ; FIXME:
+               (bt:with-lock-held ((get-workers-lock dispatcher))
+                 (setf (get-workers dispatcher)
+                       (remove (bt:current-thread) (get-workers dispatcher)
+                               :key #'car))))))
+         ;; TODO: peer IP and port to name?
+         :name "HTTP2 server thread for connection")
+        socket)
+       (get-workers dispatcher)))))
+
+(defun stop-connection-threads (dispatcher &key (timeout 5))
+  "Shut down the sockets of DISPATCHER's connection threads, so blocked reads end,
+and wait up to TIMEOUT seconds for the threads to finish."
+  (let ((workers (bt:with-lock-held ((get-workers-lock dispatcher))
+                   (remove (bt:current-thread) (get-workers dispatcher) :key #'car))))
+    (dolist (worker workers)
+      (handler-case (usocket:socket-shutdown (cdr worker) :io)
+        ;; Already closed by its thread.
+        (error () nil)))
+    (loop with deadline = (+ (get-internal-real-time)
+                             (* timeout internal-time-units-per-second))
+          while (and (some (lambda (worker) (bt:thread-alive-p (car worker))) workers)
+                     (< (get-internal-real-time) deadline))
+          do (sleep 0.01))
+    (values)))
+
+(defmethod stop-server :after ((dispatcher threaded-dispatcher))
+  (stop-connection-threads dispatcher))
 
 (defclass threaded-server-mixin ()
   ((scheduler :accessor get-scheduler :initarg :scheduler)
