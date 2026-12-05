@@ -49,11 +49,11 @@ and do not rely on integer interface."
 Presently, the PLACE would be *LOG-STREAM*, but in future there might be
 per-dispatcher or per-connection values.
 
-Example:
+For example, this stops logging disconnects:
+
 ```
 (set-log-event *logged-events* +log-disconnect+ nil)
-```
-stops logging disconnects.")
+```")
 
 (defvar *logged-events*
   (let ((val 0))
