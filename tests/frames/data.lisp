@@ -61,3 +61,32 @@
                 (@ (20 4)
                    (write-sequence-to-stream test-stream #(1 2 3 4 5 6 7 8 9 10) 0 10)
                    (flush-stream-buffer test-stream nil))))))
+
+(fiasco:deftest body-collecting/test ()
+  "BODY-COLLECTING-MIXIN keeps all slices in order, and extends a preset body."
+  (let ((stream (make-instance 'http2/core::body-collecting-mixin))
+        (frame (make-array 20000 :element-type '(unsigned-byte 8)))
+        (expected '()))
+    (dotimes (i (length frame)) (setf (aref frame i) (mod (* i 7) 256)))
+    (dotimes (k 500)
+      (let ((start (mod (* k 13) 100)) (end (- (length frame) (mod (* k 7) 100))))
+        (http2/core::append-to-body stream frame start end)
+        (push (subseq frame start end) expected)))
+    (let ((body (get-body stream)))
+      (fiasco:is (typep body '(vector (unsigned-byte 8))))
+      (fiasco:is (equalp (apply #'concatenate '(vector (unsigned-byte 8)) (reverse expected))
+                         body))))
+  (let ((stream (make-instance 'http2/core::body-collecting-mixin
+                               :body (make-initialized-octet-buffer #(1 2 3)))))
+    (http2/core::append-to-body stream #(9 4 5 9) 1 3)
+    (fiasco:is (equalp #(1 2 3 4 5) (get-body stream)))))
+
+(fiasco:deftest body-collecting-is-linear/test ()
+  "Receiving 8 MiB in 16 KiB DATA frames takes well under a second."
+  (with-dummy-stream (stream)
+    (let ((frame (make-array 16384 :element-type '(unsigned-byte 8)))
+          (start (get-internal-real-time)))
+      (dotimes (k 512)
+        (http2/core::apply-data-frame stream frame 0 (length frame)))
+      (fiasco:is (= (* 512 16384) (length (get-body stream))))
+      (fiasco:is (< (- (get-internal-real-time) start) internal-time-units-per-second)))))

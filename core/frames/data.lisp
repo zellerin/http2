@@ -313,6 +313,27 @@ the data."))
   (:documentation
    "Collects all data payloads parts to one octet array (unless diverted)."))
 
+(defun append-to-body (stream data start end)
+  "Append DATA from START to END to the BODY of STREAM.
+BODY grows by doubling, so collecting N octets copies O(N)."
+  (let ((n (- end start))
+        (body (get-body stream)))
+    (unless (and body (array-has-fill-pointer-p body))
+      ;; First frame, or BODY set to a plain vector.
+      (let ((old (or body #())))
+        (setf body (make-array (max 1024 (* 2 (+ (length old) n)))
+                               :element-type '(unsigned-byte 8)
+                               :adjustable t :fill-pointer (length old)))
+        (replace body old)
+        (setf (get-body stream) body)))
+    (let ((fill (fill-pointer body)))
+      (when (> (+ fill n) (array-dimension body 0))
+        (setf body (adjust-array body (max (* 2 (array-dimension body 0)) (+ fill n)))
+              (get-body stream) body))
+      (setf (fill-pointer body) (+ fill n))
+      (replace body data :start1 fill :start2 start :end2 end))
+    body))
+
 (defclass text-collecting-stream ()
   ((text :accessor get-text :initarg :text))
   (:default-initargs :text nil)
@@ -400,10 +421,7 @@ frame from START to END.")
 
   (:method ((stream body-collecting-mixin) data start end)
     "Concatenate received data to the BODY slot of the object."
-    (setf (get-body stream)
-          (concatenate '(vector (unsigned-byte 8))
-                       (get-body stream)
-                       (subseq data start end) ))
+    (append-to-body stream data start end)
     (with-slots (connection) stream
       (write-window-update-frame connection (length data))
       (write-window-update-frame stream (length data)))))
