@@ -384,10 +384,7 @@ frame from START to END, and send appropriate window updates.")
     (setf (get-body stream)
           (concatenate '(vector (unsigned-byte 8))
                        (get-body stream)
-                       (subseq data start end) ))
-    (with-slots (connection) stream
-      (write-window-update-frame connection (length data))
-      (write-window-update-frame stream (length data)))))
+                       (subseq data start end) ))))
 
 (defmethod apply-text-data-frame ((stream text-collecting-stream) text)
   (push text (get-text stream)))
