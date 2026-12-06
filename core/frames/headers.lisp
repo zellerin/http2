@@ -7,7 +7,8 @@
   (add-header generic-function)
   (process-end-headers generic-function)
   (header-collecting-mixin class)
-  (get-headers (method nil header-collecting-mixin)))
+  (get-headers (method nil header-collecting-mixin))
+  (*max-headers-size* variable))
 
 (defvar *max-headers-size* 8192
   "Maximum allowed size for received headers per stream. Calculated as per RFC. NIL
