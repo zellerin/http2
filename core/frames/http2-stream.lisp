@@ -6,12 +6,21 @@
   (get-streams generic-function)
   (get-connection generic-function)
   (stream-collection class)
-  (http2-stream-minimal class))
+  (http2-stream-minimal class)
+  (http2-stream-state type)
+)
 
 (defgeneric get-streams (connection)
 )
 
 (export '(state connection))
+
+(deftype http2-stream-state ()
+  "HTTP2 state. Currently a symbol from fixed list, might be a number in future."
+  ;; The stream code sets HTTP2/CORE symbols, not ones of this package.
+  '(member idle open closed
+    half-closed/local half-closed/remote
+    reserved/local reserved/remote))
 
 (defclass http2-stream-minimal (flow-control-mixin)
   ((connection       :accessor get-connection       :initarg :connection

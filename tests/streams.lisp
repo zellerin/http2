@@ -106,3 +106,16 @@
                          :bar))
       (fiasco:is (equalp (extract-charset-from-content-type "application/json")
                          :utf-8)))))
+
+(deftest stream-slot-types ()
+  "Stream slot values are of the declared types, which CCL checks."
+  (let ((stream (make-instance 'http2/client:vanilla-client-stream
+                               :connection (make-instance 'http2/tests/support:dummy-connection)
+                               :stream-id 33)))
+    (is (null (http2/core::get-path stream)))
+    (setf (http2/core::get-path stream) "/later")
+    (is (equal "/later" (http2/core::get-path stream))))
+  (dolist (state '(http2/core::idle open http2/core::closed
+                   http2/core::half-closed/local http2/core::half-closed/remote
+                   http2/core::reserved/local http2/core::reserved/remote))
+    (is (typep state 'http2-stream-state))))

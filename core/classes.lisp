@@ -112,7 +112,6 @@ pretending that connection of connection is the same connection is useful."
 (defsection @streams (:title "HTTP/2 Streams")
   (http2-stream-minimal class)
   (http2-stream class)
-  (http2-stream-state type)
   (stream-collection class)
   (server-stream class)
   (vanilla-http2-stream class))

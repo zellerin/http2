@@ -1,7 +1,7 @@
 ;;;; Copyright 2022-2025 by Tomáš Zellerin
 
 (mgl-pax:define-package #:http2/utils
-    (:use :cl :mgl-pax)
+  (:use :cl :mgl-pax)
   (:import-from #:anaphora #:acond #:aif #:it))
 
 (in-package :http2/utils)
@@ -16,7 +16,6 @@
   (find-setting-by-id function)
 
   (stream-id type)
-  (http2-stream-state type)
 
   (make-octet-buffer function)
   (make-initialized-octet-buffer function)
@@ -250,14 +249,6 @@ setting can have any value between 2^14 (16,384) and 2^24-1
 (deftype stream-id ()
   "Streams are identified with an unsigned 31-bit  integer."
   `(unsigned-byte 31))
-
-(deftype http2-stream-state ()
-  "HTTP2 state. Currently a symbol from fixed list, might be a number in future."
-  ;; The stream code sets HTTP2/CORE symbols, not ones of this package.
-  '(member http2/core::idle open http2/core::closed
-    http2/core::half-closed/local http2/core::half-closed/remote
-    http2/core::reserved/local http2/core::reserved/remote))
-
 
 (defvar *trace-level* 1)
 (defvar *global-trace-level* 1)
