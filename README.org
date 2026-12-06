@@ -12,14 +12,15 @@ For quick start, quickload "http2" and run
   (http2/client:retrieve-url "https://example.com")
 #+end_src
 to fetch a HTTP/2 resource, and
+
 #+begin_src lisp
   (http2/server:start 8443)
-
-  (define-exact-handler "/" (send-text-handler "Hello World"))
+  (http2/server:define-exact-handler "/" (http2/server:send-text-handler "Hello World"))
 #+end_src
-to start an empty TLS server and serve a "Hello world" page.
 
-Check [[https://doc.zellerin.cz/http2/#HTTP2:@TUTORIALS%20MGL-PAX:SECTION][tutorials]] that show in more detail how to use the client or the server.
+to start an empty TLS server and serve a "Hello world" page. It will warn with
+: WARNING: No private key found by heuristics, creating new pair in /tmp
+Check [[https://doc.zellerin.cz/http2/#HTTP2:@TUTORIALS%20MGL-PAX:SECTION][tutorials]] that show in more detail how fix this and other details on how to use the client or the server.
 
 See [[./Changelog.org][Changelog]] for changes in this version; some might be incompatible,
 apologies. There are quite a few fixes there as well. Thanks to John Mallery for
