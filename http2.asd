@@ -133,7 +133,7 @@ Run these patterns against servers."
                (:file "openssl")))
 
 (asdf:defsystem "http2/server/poll"
-  :description "Asyncronous polling implementations of HTTP2 server."
+  :description "Asynchronous polling implementations of HTTP2 server."
   :author "Tomáš Zellerin <tomas@zellerin.cz>"
   :serial t
   :depends-on ("mgl-pax" "puri" "http2/server/shared" "http2/openssl")
