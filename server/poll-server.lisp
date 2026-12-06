@@ -371,7 +371,7 @@ keep what did not fit."
 
 The callback is called with two parameters, client application data (opaque) and vector of OCTETS-NEEDED octets. It should return two values, new callback and new expected size."
   (multiple-value-call #'set-next-action client
-    (funcall (client-io-on-read client) (client-application-data client) vec)))
+    (funcall (client-io-on-read client) (client-application-data client) vec 0 (length vec))))
 
 (defun select-next-action (client)
   "One of possible next actions consistent with the state of the client, or
