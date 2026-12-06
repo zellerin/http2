@@ -411,6 +411,19 @@ found responses on any request.
   (setup-connection generic-function)
   (cleanup-connection generic-function))
 
+(defsection @certificates (:title "TLS certificates")
+  "HTTP/2 runs over TLS. By default (and this is most likely wrong, but simplifies
+things), the server generates fresh certificates in /tmp.
+
+This means that:
+- server certificates will not be trusted, and
+- malicious actor can make the server load anything is put there.
+
+You can - you should - provide your own proper key/certificate pair either as
+parameter to START, or to put them with a proper name to the proper location.
+
+See START and HTTP2/UTILS::FIND-PRIVATE-KEY-FILE for details.")
+
 (defvar *servers* nil
   "List of started servers")
 
@@ -442,7 +455,7 @@ should be presently best detached dispatcher.
 
 PRIVATE-KEY-FILE and CERTIFICATE-FILE determine where to look for the
 certificate and the private key. By default, HOSTNAME (defaulting to HOST) is
-used to find the file in predefined locations (see FIND-PRIVATE-KEY-FILE)
+used to find the file in predefined locations (see HTTP2/UTILS::FIND-PRIVATE-KEY-FILE)
 respective parameters try to locate the files."
   (declare (optimize debug safety (speed 0)))
   (multiple-value-bind (server socket)

@@ -26,7 +26,8 @@ For more documentation consult @REFERENCE.")
 part of the HTTP2/SERVER system. This system is also loaded when HTTP2 is loaded."
   (http2/server::@server-start-stop section)
   (http2/server::@server-content section)
-  (http2/server::@request-details section))
+  (http2/server::@request-details section)
+  (http2/server::@certificates section))
 
 (defsection @reference (:title "Reference documentation")
   "This is part of the HTTP/2 documentation that provides reference
